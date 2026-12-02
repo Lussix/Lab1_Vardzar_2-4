@@ -1,6 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Controls;
@@ -92,6 +92,8 @@ namespace Lab1_Vardzar_2_4.ViewModels
         public ICommand DeleteStudentCommand { get; }
         public ICommand OpenSettingsCommand { get; }
         public ICommand SyncCommand { get; }
+        public ICommand SimulateTaskErrorCommand { get; }
+        public ICommand SimulateCrashCommand { get; }
 
         public StudentViewModel(IStudentRepository repository, ISyncService sync,
             ILogger<StudentViewModel> logger)
@@ -109,6 +111,8 @@ namespace Lab1_Vardzar_2_4.ViewModels
             OpenSettingsCommand = new Command(async () =>
                 await Shell.Current.GoToAsync("settings"));
             SyncCommand = new Command(async () => await _sync.SyncAsync());
+            SimulateTaskErrorCommand = new Command(async () => await SimulateTaskErrorAsync());
+            SimulateCrashCommand = new Command(SimulateCrash);
 
             _sync.StateChanged += (s, e) =>
                 MainThread.BeginInvokeOnMainThread(async () => await RefreshSyncStatusAsync());
@@ -251,6 +255,40 @@ namespace Lab1_Vardzar_2_4.ViewModels
             {
                 _logger.LogError(ex, "Помилка оновлення студента {StudentId}", updated.Id);
             }
+        }
+
+        // ===== Тести для Лаб. 5 =====
+
+        // Тест 1: помилка у фоновій Task, яку ніхто не чекає. Застосунок НЕ впаде.
+        private async Task SimulateTaskErrorAsync()
+        {
+            _logger.LogInformation("Тест: запускаю фонову задачу з помилкою");
+            StartFaultyTask();
+
+            await Task.Delay(500);            // даємо задачі впасти
+            GC.Collect();                     // збирач сміття «помічає» неспостережену помилку
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void StartFaultyTask()
+        {
+            _ = Task.Run((Action)(() =>
+            {
+                throw new InvalidOperationException("Тестова помилка у фоновій задачі");
+            }));
+        }
+
+        // Тест 2: необроблений виняток в окремому потоці. Застосунок ВПАДЕ.
+        private void SimulateCrash()
+        {
+            _logger.LogWarning("Тест: зараз буде штучний краш застосунку");
+            var thread = new Thread(() =>
+            {
+                throw new InvalidOperationException("Тестовий краш у фоновому потоці");
+            });
+            thread.Start();
         }
 
         protected void OnPropertyChanged(string propertyName) =>

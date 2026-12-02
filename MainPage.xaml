@@ -15,11 +15,17 @@
                     Command="{Binding OpenSettingsCommand}" />
 
             <Label Text="{Binding SyncStatus}"
-       FontSize="14"
-       FontAttributes="Bold" />
+                   FontSize="14"
+                   FontAttributes="Bold" />
 
             <Button Text="Синхронізувати"
-        Command="{Binding SyncCommand}" /> 
+                    Command="{Binding SyncCommand}" />
+
+            <!-- Тимчасові кнопки для перевірки логування (Лаб. 5) -->
+            <Button Text="Тест: помилка у Task"
+                    Command="{Binding SimulateTaskErrorCommand}" />
+            <Button Text="Тест: краш застосунку"
+                    Command="{Binding SimulateCrashCommand}" />
 
             <Entry x:Name="FullNameEntry"
                    Text="{Binding FullName, Mode=TwoWay}"
@@ -28,9 +34,9 @@
             <Entry x:Name="GroupEntry"
                    Text="{Binding Group, Mode=TwoWay}"
                    Placeholder="Група" />
+
             <Entry Text="{Binding StudentCardNumber, Mode=TwoWay}"
-       Placeholder="Номер студентського квитка" />
-            
+                   Placeholder="Номер студентського квитка" />
 
             <Entry x:Name="AverageScoreEntry"
                    Text="{Binding AverageScore, Mode=TwoWay}"

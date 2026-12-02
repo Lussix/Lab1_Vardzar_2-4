@@ -12,22 +12,52 @@ namespace Lab1_Vardzar_2_4
         {
             var builder = MauiApp.CreateBuilder();
 
+            // Папка, де лежатимуть логи, на самому пристрої/в емуляторі
             var logFolder = Path.Combine(FileSystem.AppDataDirectory, "logs");
             var logPath = Path.Combine(logFolder, "app-.log");
 
             Log.Logger = new LoggerConfiguration()
-                .MinimumLevel.Debug()          // пишемо все, починаючи з Debug
-                .WriteTo.Console()             // sink №1: консоль
-                .WriteTo.Debug()               // sink для вікна «Вывод» у Visual Studio
-                .WriteTo.File(                 // sink №2: файл
+                .MinimumLevel.Debug()
+                .WriteTo.Console()
+                .WriteTo.Debug()
+                .WriteTo.File(
                     logPath,
-                    rollingInterval: RollingInterval.Day, // новий файл щодня
-                    retainedFileCountLimit: 7)            // зберігати лише 7 останніх файлів
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: 7)
                 .CreateLogger();
 
             builder.Logging.AddSerilog(Log.Logger, dispose: true);
 
             Log.Information("Застосунок запущено. Логи тут: {LogFolder}", logFolder);
+
+            // ===== Глобальна обробка необроблених винятків =====
+
+            // Помилка, яку ніхто не перехопив (наприклад, у звичайному потоці).
+            // Після неї застосунок зазвичай завершується.
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                var ex = e.ExceptionObject as Exception;
+                Log.Fatal(ex, "Необроблений виняток у AppDomain (завершення: {IsTerminating})",
+                    e.IsTerminating);
+                Log.CloseAndFlush();   // дописати все у файл, поки застосунок не закрився
+            };
+
+            // Помилка у фоновій Task, якої ніхто не чекав (await) і не перевіряв
+            TaskScheduler.UnobservedTaskException += (s, e) =>
+            {
+                Log.Error(e.Exception, "Необроблений виняток у Task");
+                e.SetObserved();       // позначаємо як «оброблену», щоб не було проблем далі
+            };
+
+#if ANDROID
+            // Додатково для Android
+            Android.Runtime.AndroidEnvironment.UnhandledExceptionRaiser += (s, e) =>
+            {
+                Log.Fatal(e.Exception, "Необроблений виняток Android");
+                e.Handled = false;
+            };
+#endif
+            // ====================================================
 
             builder
                 .UseMauiApp<App>()
