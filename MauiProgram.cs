@@ -23,7 +23,8 @@ namespace Lab1_Vardzar_2_4
                 .WriteTo.File(
                     logPath,
                     rollingInterval: RollingInterval.Day,
-                    retainedFileCountLimit: 7)
+                    retainedFileCountLimit: 7,
+                    shared: true)      // дозволяє читати файл, поки у нього пишуть
                 .CreateLogger();
 
             builder.Logging.AddSerilog(Log.Logger, dispose: true);
