@@ -30,5 +30,10 @@ namespace Lab1_Vardzar_2_4
             base.OnDisappearing();
             Debug.WriteLine("[PAGE] MainPage зникла");
         }
+
+        private async void OnOpenLogsClicked(object? sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync("logs");
+        }
     }
 }

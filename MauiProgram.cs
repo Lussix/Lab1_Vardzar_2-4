@@ -92,6 +92,13 @@ namespace Lab1_Vardzar_2_4
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();
 
+            builder.Services.AddTransient<SettingsViewModel>();
+            builder.Services.AddTransient<SettingsPage>();
+
+            builder.Services.AddSingleton<ILogReaderService, LogReaderService>();
+            builder.Services.AddTransient<LogsViewModel>();
+            builder.Services.AddTransient<LogsPage>();
+
             return builder.Build();
         }
     }

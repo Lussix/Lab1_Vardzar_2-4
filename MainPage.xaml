@@ -13,6 +13,9 @@
 
             <Button Text="Налаштування"
                     Command="{Binding OpenSettingsCommand}" />
+            
+            <Button Text="Журнал подій"
+        Clicked="OnOpenLogsClicked" />
 
             <Label Text="{Binding SyncStatus}"
                    FontSize="14"
