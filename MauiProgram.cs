@@ -2,6 +2,7 @@
 using Lab1_Vardzar_2_4.Services;
 using Lab1_Vardzar_2_4.ViewModels;
 using Lab1_Vardzar_2_4.Views;
+using Serilog; 
 
 namespace Lab1_Vardzar_2_4
 {
@@ -10,6 +11,25 @@ namespace Lab1_Vardzar_2_4
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
+
+            // Папка, де лежатимуть логи, на самому пристрої/в емуляторі
+            var logFolder = Path.Combine(FileSystem.AppDataDirectory, "logs");
+            var logPath = Path.Combine(logFolder, "app-.log");
+
+            Log.Logger = new LoggerConfiguration()
+                .MinimumLevel.Debug()          // пишемо все, починаючи з Debug
+                .WriteTo.Console()             // sink №1: консоль
+                .WriteTo.Debug()               // sink для вікна «Вывод» у Visual Studio
+                .WriteTo.File(                 // sink №2: файл
+                    logPath,
+                    rollingInterval: RollingInterval.Day, // новий файл щодня
+                    retainedFileCountLimit: 7)            // зберігати лише 7 останніх файлів
+                .CreateLogger();
+
+            builder.Logging.AddSerilog(Log.Logger, dispose: true);
+
+            Log.Information("Застосунок запущено. Логи тут: {LogFolder}", logFolder);
+
             builder
                 .UseMauiApp<App>()
                 .ConfigureFonts(fonts =>
