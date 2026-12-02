@@ -2,6 +2,7 @@
 using Lab1_Vardzar_2_4.Services;
 using Lab1_Vardzar_2_4.ViewModels;
 using Lab1_Vardzar_2_4.Views;
+using Sentry;
 using Serilog;
 
 namespace Lab1_Vardzar_2_4
@@ -24,37 +25,61 @@ namespace Lab1_Vardzar_2_4
                     logPath,
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 7,
-                    shared: true)      // дозволяє читати файл, поки у нього пишуть
+                    shared: true)
                 .CreateLogger();
 
             builder.Logging.AddSerilog(Log.Logger, dispose: true);
 
             Log.Information("Застосунок запущено. Логи тут: {LogFolder}", logFolder);
 
-            // ===== Глобальна обробка необроблених винятків =====
+            // ===== Автоматичний збір крашів (Sentry) =====
+            try
+            {
+                SentrySdk.Init(options =>
+                {
+                    options.Dsn = "https://ad572b546a7ccc55984409767659d236@o4512534580035584.ingest.de.sentry.io/4512534588751952";
+                    options.Debug = true;
+                    options.SendDefaultPii = false;   // не надсилаємо персональні дані
+                });
+                Log.Information("Sentry ініціалізовано");
 
-            // Помилка, яку ніхто не перехопив (наприклад, у звичайному потоці).
-            // Після неї застосунок зазвичай завершується.
+            }
+            catch (Exception ex)
+            {
+                // Якщо Sentry не запустився, застосунок усе одно працює
+                Log.Error(ex, "Не вдалося ініціалізувати Sentry");
+            }
+            // =============================================
+
+            // ===== Глобальна обробка необроблених винятків =====
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
             {
                 var ex = e.ExceptionObject as Exception;
                 Log.Fatal(ex, "Необроблений виняток у AppDomain (завершення: {IsTerminating})",
                     e.IsTerminating);
-                Log.CloseAndFlush();   // дописати все у файл, поки застосунок не закрився
+
+                if (ex is not null)
+                {
+                    SentrySdk.CaptureException(ex);           // відправляємо краш у Sentry
+                    SentrySdk.Flush(TimeSpan.FromSeconds(3)); // чекаємо, поки звіт піде
+                }
+
+                Log.CloseAndFlush();
             };
 
-            // Помилка у фоновій Task, якої ніхто не чекав (await) і не перевіряв
             TaskScheduler.UnobservedTaskException += (s, e) =>
             {
                 Log.Error(e.Exception, "Необроблений виняток у Task");
-                e.SetObserved();       // позначаємо як «оброблену», щоб не було проблем далі
+                SentrySdk.CaptureException(e.Exception);
+                e.SetObserved();
             };
 
 #if ANDROID
-            // Додатково для Android
             Android.Runtime.AndroidEnvironment.UnhandledExceptionRaiser += (s, e) =>
             {
                 Log.Fatal(e.Exception, "Необроблений виняток Android");
+                SentrySdk.CaptureException(e.Exception);
+                SentrySdk.Flush(TimeSpan.FromSeconds(3));
                 e.Handled = false;
             };
 #endif
@@ -92,9 +117,7 @@ namespace Lab1_Vardzar_2_4
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();
 
-            builder.Services.AddTransient<SettingsViewModel>();
-            builder.Services.AddTransient<SettingsPage>();
-
+            // Екран перегляду логів
             builder.Services.AddSingleton<ILogReaderService, LogReaderService>();
             builder.Services.AddTransient<LogsViewModel>();
             builder.Services.AddTransient<LogsPage>();
