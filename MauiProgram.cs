@@ -2,7 +2,7 @@
 using Lab1_Vardzar_2_4.Services;
 using Lab1_Vardzar_2_4.ViewModels;
 using Lab1_Vardzar_2_4.Views;
-using Serilog; 
+using Serilog;
 
 namespace Lab1_Vardzar_2_4
 {
@@ -12,7 +12,6 @@ namespace Lab1_Vardzar_2_4
         {
             var builder = MauiApp.CreateBuilder();
 
-            // Папка, де лежатимуть логи, на самому пристрої/в емуляторі
             var logFolder = Path.Combine(FileSystem.AppDataDirectory, "logs");
             var logPath = Path.Combine(logFolder, "app-.log");
 
@@ -47,7 +46,10 @@ namespace Lab1_Vardzar_2_4
             var dbPath = Path.Combine(FileSystem.AppDataDirectory, "students.db3");
             builder.Services.AddSingleton<ICryptoService, CryptoService>();
             builder.Services.AddSingleton<IStudentRepository>(sp =>
-                new StudentRepository(dbPath, sp.GetRequiredService<ICryptoService>()));
+                new StudentRepository(
+                    dbPath,
+                    sp.GetRequiredService<ICryptoService>(),
+                    sp.GetRequiredService<ILogger<StudentRepository>>()));
             builder.Services.AddSingleton<ISyncService>(_ => new SyncService(dbPath));
 
             builder.Services.AddSingleton<StudentViewModel>();
